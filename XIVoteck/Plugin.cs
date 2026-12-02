@@ -9,6 +9,7 @@ using Dalamud.Game.Chat;
 using Dalamud.Game.Command;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
+using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
@@ -183,25 +184,45 @@ public sealed unsafe class Plugin : IDalamudPlugin
                     Chat.Print(new XivChatEntry
                     {
                         Type = XivChatType.Echo,
-                        Message = new SeStringBuilder()
-                            .AddText("[XIVoteck] Vote to abandon started by: ")
-                            .AddUiForeground(initiator.World is { Length: > 0 } w ? $"{initiator.Name} @ {w}" : initiator.Name, 500)
-                            .Build(),
+                        Message = BuildStarterLine(initiator.Name, initiator.World, initiator.WorldId),
                     });
                 this.starterWindow.Last = new VoteInfo("Vote to abandon", initiator.Name, initiator.World, DateTime.Now);
             }
         });
     }
 
-    private static (string Name, string? World)? ResolveMember(uint entityId)
+    /// <summary>
+    /// "[XIVoteck] Vote to abandon started by: Name @ World", where the name is a real player link
+    /// (click / right-click works like any other name in chat: target, tell, examine...).
+    /// </summary>
+    private static SeString BuildStarterLine(string name, string? world, uint worldId)
+    {
+        var sb = new SeStringBuilder().AddText("[XIVoteck] Vote to abandon started by: ");
+        if (worldId != 0)
+        {
+            sb.Add(new PlayerPayload(name, worldId));
+            sb.AddUiForeground(name, 500);
+            sb.Add(RawPayload.LinkTerminator);
+        }
+        else
+        {
+            sb.AddUiForeground(name, 500);
+        }
+
+        if (world is { Length: > 0 }) sb.AddText($" @ {world}");
+        return sb.Build();
+    }
+
+    private static (string Name, string? World, uint WorldId)? ResolveMember(uint entityId)
     {
         if (entityId is 0 or 0xE0000000) return null;
         foreach (var m in Party)
-            if (m.EntityId == entityId) return (m.Name.TextValue, m.World.ValueNullable?.Name.ExtractText());
+            if (m.EntityId == entityId) return (m.Name.TextValue, m.World.ValueNullable?.Name.ExtractText(), m.World.RowId);
         if (Objects.SearchByEntityId(entityId) is { } obj)
         {
-            var world = obj is Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter pc ? pc.HomeWorld.ValueNullable?.Name.ExtractText() : null;
-            return (obj.Name.TextValue, world);
+            if (obj is Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter pc)
+                return (obj.Name.TextValue, pc.HomeWorld.ValueNullable?.Name.ExtractText(), pc.HomeWorld.RowId);
+            return (obj.Name.TextValue, null, 0);
         }
 
         return null;
