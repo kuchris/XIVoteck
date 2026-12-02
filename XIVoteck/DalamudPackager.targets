@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Overrides the Dalamud.NET.Sdk default packaging so the Release zip also contains the icon
+  (Dalamud loads a dev plugin's icon from images/icon.png next to the DLL). DalamudPackager's
+  own zip can't hold subfolders, so it only writes the manifest here and the zip is built below.
+-->
+<Project>
+    <Target Name="XIVoteckPackagerDebug" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+        <DalamudPackager ProjectDir="$(ProjectDir)"
+                         OutputPath="$(OutputPath)"
+                         AssemblyName="$(AssemblyName)"
+                         MakeZip="false" />
+    </Target>
+
+    <Target Name="XIVoteckPackagerRelease" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+        <!-- Writes the full manifest to $(OutputPath)XIVoteck.json. -->
+        <DalamudPackager ProjectDir="$(ProjectDir)"
+                         OutputPath="$(OutputPath)"
+                         AssemblyName="$(AssemblyName)"
+                         MakeZip="false" />
+
+        <PropertyGroup>
+            <XvStage>$(ProjectDir)obj\package\</XvStage>
+            <XvZipDir>$(OutputPath)$(AssemblyName)\</XvZipDir>
+        </PropertyGroup>
+
+        <RemoveDir Directories="$(XvStage)" />
+        <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll;$(OutputPath)$(AssemblyName).json" DestinationFolder="$(XvStage)" />
+        <Copy SourceFiles="$(OutputPath)images\icon.png" DestinationFolder="$(XvStage)images" />
+        <MakeDir Directories="$(XvZipDir)" />
+        <ZipDirectory SourceDirectory="$(XvStage)" DestinationFile="$(XvZipDir)latest.zip" Overwrite="true" />
+        <Copy SourceFiles="$(OutputPath)$(AssemblyName).json" DestinationFolder="$(XvZipDir)" />
+        <Message Importance="high" Text="XIVoteck: packaged $(XvZipDir)latest.zip" />
+    </Target>
+</Project>

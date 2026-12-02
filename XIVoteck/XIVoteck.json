@@ -2,7 +2,8 @@
   "Author": "kuchris",
   "Name": "XIVoteck",
   "Punchline": "Shows who started a party vote (vote abandon).",
-  "Description": "Diagnostic probe. When a vote dialog or vote log message appears, saves recent zone packets, log messages, vote UI values and agent memory to a report file, and scans them for party members' IDs.",
-  "Tags": ["vote", "debug"],
-  "RepoUrl": ""
+  "Description": "When someone starts a vote to abandon, shows the starter's name in a small window next to the vote dialog and as a clickable name in chat. Developer mode adds probe reports for decoding other vote types.",
+  "Tags": ["vote", "party", "duty"],
+  "RepoUrl": "",
+  "AcceptsFeedback": false
 }
