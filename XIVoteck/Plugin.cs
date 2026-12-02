@@ -7,6 +7,7 @@ using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Chat;
 using Dalamud.Game.Command;
+using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
@@ -98,6 +99,10 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void SaveConfig() => PluginInterface.SavePluginConfig(this.config);
 
+    /// <summary>Plugin messages go to Echo; Chat.Print's default channel is often hidden in chat tabs.</summary>
+    private static void Echo(string text) =>
+        Chat.Print(new XivChatEntry { Type = XivChatType.Echo, Message = text });
+
     private void ToggleConfigWindow() => this.configWindow.Toggle();
 
     private void SetStarterEnabled(bool enabled)
@@ -123,7 +128,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void ToggleStarterWindow()
     {
         this.SetStarterEnabled(!this.config.ShowStarterWindow);
-        Chat.Print(this.config.ShowStarterWindow
+        Echo(this.config.ShowStarterWindow
             ? "[XIVoteck] Vote starter window enabled (shows while the vote dialog is open)."
             : "[XIVoteck] Vote starter window disabled.");
     }
@@ -172,11 +177,17 @@ public sealed unsafe class Plugin : IDalamudPlugin
             // command id is reused for something else in other content.
             if (a[1] == CmdVoteAbandonStart && ResolveMember(a[3]) is { } initiator)
             {
+                // Echo, not Chat.Print's default (Dalamud's general chat type, often Debug, which
+                // many chat tabs don't show).
                 if (this.config.ShowInChat)
-                    Chat.Print(new SeStringBuilder()
-                        .AddText("[XIVoteck] 投票放棄任務的發起人：")
-                        .AddUiForeground(initiator.World is { Length: > 0 } w ? $"{initiator.Name} @ {w}" : initiator.Name, 500)
-                        .Build());
+                    Chat.Print(new XivChatEntry
+                    {
+                        Type = XivChatType.Echo,
+                        Message = new SeStringBuilder()
+                            .AddText("[XIVoteck] 投票放棄任務的發起人：")
+                            .AddUiForeground(initiator.World is { Length: > 0 } w ? $"{initiator.Name} @ {w}" : initiator.Name, 500)
+                            .Build(),
+                    });
                 this.starterWindow.Last = new VoteInfo("Vote to abandon", initiator.Name, initiator.World, DateTime.Now);
             }
         });
@@ -252,7 +263,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             {
                 this.Trigger($"log message {msg.LogMessageId}", null);
                 if (src != null)
-                    Chat.Print($"[XIVoteck] 投票相關訊息 #{msg.LogMessageId} 帶有 SourceEntity：{src.Name.ExtractText()}（可能是發起人，待驗證）");
+                    Echo($"[XIVoteck] 投票相關訊息 #{msg.LogMessageId} 帶有 SourceEntity：{src.Name.ExtractText()}（可能是發起人，待驗證）");
             }
         }
         catch (Exception e)
@@ -289,7 +300,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
                 PluginInterface.SavePluginConfig(this.config);
             }
 
-            Chat.Print($"[XIVoteck] Dock offset = X {this.config.DockOffsetX}px, Y {this.config.DockOffsetY}px (from the dialog's top-right; X−: left, Y+: down). Usage: /voteprobe nudge -2 0, or just drag the window during a vote.");
+            Echo($"[XIVoteck] Dock offset = X {this.config.DockOffsetX}px, Y {this.config.DockOffsetY}px (from the dialog's top-right; X−: left, Y+: down). Usage: /voteprobe nudge -2 0, or just drag the window during a vote.");
             return;
         }
 
@@ -302,7 +313,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         var sub = args.Trim().ToLowerInvariant();
         if (sub is "open" or "report" && !this.config.DeveloperMode)
         {
-            Chat.Print("[XIVoteck] Probe reports need Developer mode. Turn it on in /voteprobe config.");
+            Echo("[XIVoteck] Probe reports need Developer mode. Turn it on in /voteprobe config.");
             return;
         }
 
@@ -347,7 +358,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         this.pending.Party = SnapshotParty();
         this.pending.AgentsAtTrigger = DumpVoteAgents();
 
-        Chat.Print("[XIVoteck] 偵測到投票，3 秒後存檔…");
+        Echo("[XIVoteck] 偵測到投票，3 秒後存檔…");
         Framework.RunOnTick(this.Finish, TimeSpan.FromSeconds(3));
     }
 
@@ -370,8 +381,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
             var file = Path.Combine(ReportDir, $"vote-{p.Time:yyyyMMdd-HHmmss}.txt");
             File.WriteAllText(file, text);
 
-            Chat.Print($"[XIVoteck] 已存檔：{file}");
-            Chat.Print($"[XIVoteck] 掃描結果：在觸發前後 5 秒內的封包裡找到 {hits} 處隊員 ID / 名字。用 /voteprobe open 打開資料夾。");
+            Echo($"[XIVoteck] 已存檔：{file}");
+            Echo($"[XIVoteck] 掃描結果：在觸發前後 5 秒內的封包裡找到 {hits} 處隊員 ID / 名字。用 /voteprobe open 打開資料夾。");
         }
         catch (Exception e)
         {
