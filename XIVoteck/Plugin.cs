@@ -184,7 +184,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
                     Chat.Print(new XivChatEntry
                     {
                         Type = XivChatType.Echo,
-                        Message = BuildStarterLine(initiator.Name, initiator.World, initiator.WorldId),
+                        Message = BuildStarterLine(initiator.Name, initiator.WorldId),
                     });
                 this.starterWindow.Last = new VoteInfo("Vote to abandon", initiator.Name, initiator.World, DateTime.Now);
             }
@@ -192,12 +192,12 @@ public sealed unsafe class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// "[XIVoteck] Vote to abandon started by: Name @ World", where the name is a real player link
+    /// "Vote by Name", where the name is a real player link
     /// (click / right-click works like any other name in chat: target, tell, examine...).
     /// </summary>
-    private static SeString BuildStarterLine(string name, string? world, uint worldId)
+    private static SeString BuildStarterLine(string name, uint worldId)
     {
-        var sb = new SeStringBuilder().AddText("[XIVoteck] Vote to abandon started by: ");
+        var sb = new SeStringBuilder().AddText("Vote by ");
         if (worldId != 0)
         {
             sb.Add(new PlayerPayload(name, worldId));
@@ -209,7 +209,6 @@ public sealed unsafe class Plugin : IDalamudPlugin
             sb.AddUiForeground(name, 500);
         }
 
-        if (world is { Length: > 0 }) sb.AddText($" @ {world}");
         return sb.Build();
     }
 
