@@ -54,6 +54,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     {
         this.recorder = new PacketRecorder(Interop, Log);
         this.recorder.DirectorUpdate += this.OnDirectorUpdate;
+        this.recorder.KeepHistory = this.config.DeveloperMode;
 
         AddonLifecycle.RegisterListener(AddonEvent.PostSetup, this.OnAddon);
         AddonLifecycle.RegisterListener(AddonEvent.PostRefresh, this.OnAddon);
@@ -80,7 +81,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         this.starterWindow = new StarterWindow(GameGui, this.config, this.SaveConfig);
         this.configWindow = new ConfigWindow(
-            this.config, this.SaveConfig, this.SetStarterEnabled, OpenReportFolder,
+            this.config, this.SaveConfig, this.SetStarterEnabled, this.SetDeveloperMode, OpenReportFolder,
             () => this.Trigger("manual (settings)", null, force: true));
         this.windows.AddWindow(this.starterWindow);
         this.windows.AddWindow(this.configWindow);
@@ -90,7 +91,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         Commands.AddHandler(Command, new CommandInfo(this.OnCommand)
         {
-            HelpMessage = "Save a vote probe report now. '/voteprobe config' opens settings. '/voteprobe window' toggles the vote starter window. '/voteprobe nudge <x> [y]' sets its offset from the vote dialog (or drag it during a vote). '/voteprobe open' opens the report folder.",
+            HelpMessage = "Open settings. '/voteprobe window' toggles the vote starter window. '/voteprobe nudge <x> [y]' sets its offset from the vote dialog (or drag it during a vote). Developer mode only: '/voteprobe report' saves a probe report now, '/voteprobe open' opens the report folder.",
         });
     }
 
@@ -102,6 +103,19 @@ public sealed unsafe class Plugin : IDalamudPlugin
     {
         this.config.ShowStarterWindow = enabled;
         this.starterWindow.IsOpen = enabled;
+        this.SaveConfig();
+    }
+
+    private void SetDeveloperMode(bool enabled)
+    {
+        this.config.DeveloperMode = enabled;
+        this.recorder.KeepHistory = enabled;
+        if (!enabled)
+        {
+            lock (this.eventGate) this.events.Clear();
+            this.pending = null;
+        }
+
         this.SaveConfig();
     }
 
@@ -145,7 +159,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private void OnDirectorUpdate(uint[] a)
     {
         var text = $"director=0x{a[0]:X8} cmd=0x{a[1]:X8} p3=0x{a[2]:X8} p4=0x{a[3]:X8} p5=0x{a[4]:X8} p6=0x{a[5]:X8}";
-        Log.Info($"DirectorUpdate {text}");
+        Log.Debug($"DirectorUpdate {text}");
 
         Framework.RunOnFrameworkThread(() =>
         {
@@ -184,13 +198,14 @@ public sealed unsafe class Plugin : IDalamudPlugin
         try
         {
             var name = args.AddonName;
+            if (type == AddonEvent.PostSetup && name == StarterWindow.VoteDialogAddon)
+                this.starterWindow.DialogOpenedAt = DateTime.Now;
+
+            if (!this.config.DeveloperMode) return;
             var unit = (AtkUnitBase*)args.Addon.Address;
             var values = unit == null ? "" : DescribeAtkValues(unit);
             var text = $"{type} {name} values=[{values}]";
             this.AddEvent("addon", text);
-
-            if (type == AddonEvent.PostSetup && name == StarterWindow.VoteDialogAddon)
-                this.starterWindow.DialogOpenedAt = DateTime.Now;
 
             // VoteMvp (commendations) and VoteTreasure (loot rolls) are not party votes.
             if (name.Contains("Mvp", StringComparison.OrdinalIgnoreCase) || name.Contains("Treasure", StringComparison.OrdinalIgnoreCase))
@@ -207,6 +222,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void OnLogMessage(ILogMessage msg)
     {
+        if (!this.config.DeveloperMode) return;
         try
         {
             var src = msg.SourceEntity;
@@ -242,6 +258,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void OnChatMessage(IHandleableChatMessage msg)
     {
+        if (!this.config.DeveloperMode) return;
         try
         {
             var text = msg.Message.TextValue;
@@ -277,9 +294,22 @@ public sealed unsafe class Plugin : IDalamudPlugin
             return;
         }
 
-        if (args.Trim().Equals("open", StringComparison.OrdinalIgnoreCase))
+        var sub = args.Trim().ToLowerInvariant();
+        if (sub is "open" or "report" && !this.config.DeveloperMode)
+        {
+            Chat.Print("[XIVoteck] Probe reports need Developer mode. Turn it on in /voteprobe config.");
+            return;
+        }
+
+        if (sub == "open")
         {
             OpenReportFolder();
+            return;
+        }
+
+        if (sub == "report")
+        {
+            this.Trigger("manual /voteprobe report", null, force: true);
             return;
         }
 
@@ -289,7 +319,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             return;
         }
 
-        this.Trigger("manual /voteprobe", null, force: true);
+        this.ToggleConfigWindow();
     }
 
     // ---------- reporting ----------
@@ -347,6 +377,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
     private void AddEvent(string kind, string text)
     {
+        if (!this.config.DeveloperMode) return;
         var now = DateTime.Now;
         lock (this.eventGate)
         {

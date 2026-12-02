@@ -81,16 +81,32 @@ public sealed unsafe class PacketRecorder : IDisposable
     /// </summary>
     public event Action<uint[]>? DirectorUpdate;
 
+    /// <summary>Keep the rolling packet history (developer mode). When off, packets are only parsed.</summary>
+    public bool KeepHistory
+    {
+        get => this.keepHistory;
+        set
+        {
+            this.keepHistory = value;
+            if (!value) lock (this.gate) this.packets.Clear();
+        }
+    }
+
+    private bool keepHistory;
+
     private void Record(string dir, ushort opcode, uint targetId, nint packet)
     {
         // ReadProcessMemory-backed read: never faults if the buffer ends before DumpSize.
-        var data = ReadSafe(packet, DumpSize);
+        // Without history only the DirectorUpdate header (IPC header + category + 6 params) is needed.
+        var data = ReadSafe(packet, this.keepHistory ? DumpSize : 0x30);
         if (dir == "down" && data.Length >= 0x30 && BitConverter.ToUInt16(data, 0x10) == 0x6D)
         {
             var args = new uint[6];
             for (var i = 0; i < 6; i++) args[i] = BitConverter.ToUInt32(data, 0x14 + (i * 4));
             if ((args[1] & 0xFFFFFF00) == 0x40000000) this.DirectorUpdate?.Invoke(args);
         }
+
+        if (!this.keepHistory) return;
 
         var now = DateTime.Now;
         lock (this.gate)
