@@ -1,4 +1,8 @@
-# XIVoteck
+<p align="center">
+  <img src="XIVoteck/images/icon.png" alt="XIVoteck icon" width="128" height="128">
+</p>
+
+<h1 align="center">XIVoteck</h1>
 
 A Dalamud plugin for FFXIV that shows **who started a party vote**. The game hides the starter, but the server
 sends it to every client.
