@@ -184,7 +184,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
                     {
                         Type = XivChatType.Echo,
                         Message = new SeStringBuilder()
-                            .AddText("[XIVoteck] 投票放棄任務的發起人：")
+                            .AddText("[XIVoteck] Vote to abandon started by: ")
                             .AddUiForeground(initiator.World is { Length: > 0 } w ? $"{initiator.Name} @ {w}" : initiator.Name, 500)
                             .Build(),
                     });
@@ -263,7 +263,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             {
                 this.Trigger($"log message {msg.LogMessageId}", null);
                 if (src != null)
-                    Echo($"[XIVoteck] 投票相關訊息 #{msg.LogMessageId} 帶有 SourceEntity：{src.Name.ExtractText()}（可能是發起人，待驗證）");
+                    Echo($"[XIVoteck] Vote log message #{msg.LogMessageId} has SourceEntity: {src.Name.ExtractText()} (unverified)");
             }
         }
         catch (Exception e)
@@ -358,7 +358,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         this.pending.Party = SnapshotParty();
         this.pending.AgentsAtTrigger = DumpVoteAgents();
 
-        Echo("[XIVoteck] 偵測到投票，3 秒後存檔…");
+        Echo("[XIVoteck] Vote detected, saving report in 3s...");
         Framework.RunOnTick(this.Finish, TimeSpan.FromSeconds(3));
     }
 
@@ -381,13 +381,13 @@ public sealed unsafe class Plugin : IDalamudPlugin
             var file = Path.Combine(ReportDir, $"vote-{p.Time:yyyyMMdd-HHmmss}.txt");
             File.WriteAllText(file, text);
 
-            Echo($"[XIVoteck] 已存檔：{file}");
-            Echo($"[XIVoteck] 掃描結果：在觸發前後 5 秒內的封包裡找到 {hits} 處隊員 ID / 名字。用 /voteprobe open 打開資料夾。");
+            Echo($"[XIVoteck] Report saved: {file}");
+            Echo($"[XIVoteck] Scan: {hits} party ID/name hits in packets within 5s of the trigger. /voteprobe open opens the folder.");
         }
         catch (Exception e)
         {
             Log.Error(e, "report failed");
-            Chat.PrintError($"[XIVoteck] 存檔失敗：{e.Message}");
+            Chat.PrintError($"[XIVoteck] Failed to save report: {e.Message}");
         }
     }
 
