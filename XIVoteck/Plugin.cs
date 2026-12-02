@@ -184,7 +184,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
                     Chat.Print(new XivChatEntry
                     {
                         Type = XivChatType.Echo,
-                        Message = BuildStarterLine(initiator.Name, initiator.WorldId),
+                        Message = BuildStarterLine(initiator.Name, initiator.World, initiator.WorldId),
                     });
                 this.starterWindow.Last = new VoteInfo("Vote to abandon", initiator.Name, initiator.World, DateTime.Now);
             }
@@ -192,23 +192,20 @@ public sealed unsafe class Plugin : IDalamudPlugin
     }
 
     /// <summary>
-    /// "Vote by Name", where the name is a real player link
+    /// "Vote by Name @ World", where the name is a real player link
     /// (click / right-click works like any other name in chat: target, tell, examine...).
     /// </summary>
-    private static SeString BuildStarterLine(string name, uint worldId)
+    private static SeString BuildStarterLine(string name, string? world, uint worldId)
     {
-        var sb = new SeStringBuilder().AddText("Vote by ");
-        if (worldId != 0)
-        {
-            sb.Add(new PlayerPayload(name, worldId));
-            sb.AddUiForeground(name, 500);
-            sb.Add(RawPayload.LinkTerminator);
-        }
-        else
-        {
-            sb.AddUiForeground(name, 500);
-        }
+        var sb = new SeStringBuilder().AddText("Vote by ").AddUiForeground(500);
 
+        // PlayerPayload already writes the link, the name text and the link terminator,
+        // so no extra name text here (adding one showed the name twice).
+        if (worldId != 0) sb.Add(new PlayerPayload(name, worldId));
+        else sb.AddText(name);
+
+        sb.AddUiForegroundOff();
+        if (world is { Length: > 0 }) sb.AddText($" @ {world}");
         return sb.Build();
     }
 
