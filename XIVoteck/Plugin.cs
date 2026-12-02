@@ -32,7 +32,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
 
-    private const string Command = "/voteprobe";
+    private const string Command = "/xivoteck";
+    private const string LegacyCommand = "/voteprobe"; // old name, still works but hidden from help
 
     // Words that show up in vote dialogs / log lines across client languages (EN/JA/ZH/DE/FR).
     internal static readonly string[] Keywords =
@@ -94,8 +95,14 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         Commands.AddHandler(Command, new CommandInfo(this.OnCommand)
         {
-            HelpMessage = "Open settings. '/voteprobe window' toggles the vote starter window. '/voteprobe nudge <x> [y]' sets its offset from the vote dialog (or drag it during a vote). Developer mode only: '/voteprobe report' saves a probe report now, '/voteprobe open' opens the report folder.",
+            HelpMessage =
+                "Open settings.\n" +
+                "/xivoteck window → Turn the vote starter window on or off.\n" +
+                "/xivoteck nudge <x> [y] → Move it relative to the vote dialog (or drag it during a vote).\n" +
+                "/xivoteck report → Save a probe report now (developer mode).\n" +
+                "/xivoteck open → Open the report folder (developer mode).",
         });
+        Commands.AddHandler(LegacyCommand, new CommandInfo(this.OnCommand) { ShowInHelp = false });
     }
 
     private void SaveConfig() => PluginInterface.SavePluginConfig(this.config);
@@ -145,6 +152,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
     public void Dispose()
     {
         Commands.RemoveHandler(Command);
+        Commands.RemoveHandler(LegacyCommand);
         PluginInterface.UiBuilder.Draw -= this.windows.Draw;
         PluginInterface.UiBuilder.OpenConfigUi -= this.ToggleConfigWindow;
         PluginInterface.UiBuilder.OpenMainUi -= this.ToggleConfigWindow;
@@ -317,7 +325,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
                 PluginInterface.SavePluginConfig(this.config);
             }
 
-            Echo($"[XIVoteck] Dock offset = X {this.config.DockOffsetX}px, Y {this.config.DockOffsetY}px (from the dialog's top-right; X−: left, Y+: down). Usage: /voteprobe nudge -2 0, or just drag the window during a vote.");
+            Echo($"[XIVoteck] Dock offset = X {this.config.DockOffsetX}px, Y {this.config.DockOffsetY}px (from the dialog's top-right; X−: left, Y+: down). Usage: /xivoteck nudge -2 0, or just drag the window during a vote.");
             return;
         }
 
@@ -330,7 +338,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         var sub = args.Trim().ToLowerInvariant();
         if (sub is "open" or "report" && !this.config.DeveloperMode)
         {
-            Echo("[XIVoteck] Probe reports need Developer mode. Turn it on in /voteprobe config.");
+            Echo("[XIVoteck] Probe reports need Developer mode. Turn it on in /xivoteck settings.");
             return;
         }
 
@@ -342,7 +350,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
 
         if (sub == "report")
         {
-            this.Trigger("manual /voteprobe report", null, force: true);
+            this.Trigger("manual /xivoteck report", null, force: true);
             return;
         }
 
@@ -399,7 +407,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             File.WriteAllText(file, text);
 
             Echo($"[XIVoteck] Report saved: {file}");
-            Echo($"[XIVoteck] Scan: {hits} party ID/name hits in packets within 5s of the trigger. /voteprobe open opens the folder.");
+            Echo($"[XIVoteck] Scan: {hits} party ID/name hits in packets within 5s of the trigger. /xivoteck open opens the folder.");
         }
         catch (Exception e)
         {

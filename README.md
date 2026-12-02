@@ -40,11 +40,11 @@ The plugin matches the packet by its contents, not its opcode (currently `0x034E
   Toggle with **Also show in chat** in settings (on by default).
 - **Position**: while the vote dialog is open, drag the starter window where you want it. On release it
   remembers its position relative to the dialog.
-- **Settings window**: the **Open** or settings button in the plugin list, or type `/voteprobe`. Turn the
+- **Settings window**: the **Open** or settings button in the plugin list, or type `/xivoteck` (the old `/voteprobe` still works). Turn the
   window and chat line on/off, set or reset the position, and turn Developer mode on/off.
-- `/voteprobe window`: enable/disable the starter window (on by default, saved).
-- `/voteprobe nudge <x> [y]`: set the position in pixels from the dialog's **top-right corner**
-  (X negative = left, Y positive = down; default `-2 0`). `/voteprobe nudge` alone shows the current values.
+- `/xivoteck window`: enable/disable the starter window (on by default, saved).
+- `/xivoteck nudge <x> [y]`: set the position in pixels from the dialog's **top-right corner**
+  (X negative = left, Y positive = down; default `-2 0`). `/xivoteck nudge` alone shows the current values.
 
 ## Developer mode (probe reports)
 
@@ -57,8 +57,8 @@ When on:
 - When a vote dialog or vote-related system message appears, chat shows `Vote detected, saving report in 3s...`
   and a report is saved.
 - The settings window gets **Save report now** and **Open report folder** buttons.
-- `/voteprobe report`: save a report now.
-- `/voteprobe open`: open the report folder.
+- `/xivoteck report`: save a report now.
+- `/xivoteck open`: open the report folder.
 
 Reports are saved to `%APPDATA%\XIVLauncher\pluginConfigs\XIVoteck\reports\vote-<date>-<time>.txt`.
 
@@ -77,7 +77,7 @@ Reports contain party members' names and IDs. Remove them before sharing publicl
 
 ### Notes
 
-- After a report, automatic reports pause for 30 seconds (manual `/voteprobe report` is not limited).
+- After a report, automatic reports pause for 30 seconds (manual `/xivoteck report` is not limited).
 - Votes you start yourself are recorded too (`up` packets), which helps when comparing packet formats.
 
 ## Icon

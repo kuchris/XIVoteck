@@ -1,8 +1,8 @@
 {
   "Author": "kuchris",
   "Name": "XIVoteck",
-  "Punchline": "Shows who started a party vote (vote abandon).",
-  "Description": "When someone starts a vote to abandon, shows the starter's name in a small window next to the vote dialog and as a clickable name in chat. Developer mode adds probe reports for decoding other vote types.",
+  "Punchline": "See who started a vote to abandon.",
+  "Description": "Vote starters are anonymous in game, but the server still tells your client who it was. XIVoteck shows you.\n\nWhen a vote to abandon begins:\n• A small window next to the vote dialog shows the starter's name and world. It closes with the dialog.\n• Chat shows \"Vote by <name> @ <world>\". Click the name to target them, or right-click for the player menu.\n\nOpen settings with /xivoteck to move the window or turn either one off.\n\nVote kick is not supported yet.",
   "Tags": ["vote", "party", "duty"],
   "RepoUrl": "",
   "AcceptsFeedback": false
