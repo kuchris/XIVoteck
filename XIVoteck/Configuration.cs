@@ -17,6 +17,9 @@ public sealed class Configuration : IPluginConfiguration
 
     public bool ShowStarterWindow { get; set; } = true;
 
+    /// <summary>Also print the starter's name as a line in the chat log.</summary>
+    public bool ShowInChat { get; set; } = true;
+
     /// <summary>
     /// Enables the probe: packet/event history, automatic vote reports, debug chat notices and the
     /// report controls. Off by default; only needed when decoding a new vote type (e.g. vote kick).

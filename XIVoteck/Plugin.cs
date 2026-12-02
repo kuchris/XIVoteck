@@ -7,6 +7,7 @@ using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Game.Chat;
 using Dalamud.Game.Command;
+using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
 using Dalamud.Plugin;
@@ -171,7 +172,11 @@ public sealed unsafe class Plugin : IDalamudPlugin
             // command id is reused for something else in other content.
             if (a[1] == CmdVoteAbandonStart && ResolveMember(a[3]) is { } initiator)
             {
-                Chat.Print($"[XIVoteck] 投票放棄任務的發起人：{initiator.Name}");
+                if (this.config.ShowInChat)
+                    Chat.Print(new SeStringBuilder()
+                        .AddText("[XIVoteck] 投票放棄任務的發起人：")
+                        .AddUiForeground(initiator.World is { Length: > 0 } w ? $"{initiator.Name} @ {w}" : initiator.Name, 500)
+                        .Build());
                 this.starterWindow.Last = new VoteInfo("Vote to abandon", initiator.Name, initiator.World, DateTime.Now);
             }
         });

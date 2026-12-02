@@ -31,7 +31,7 @@ public sealed class ConfigWindow : Window
 
     public override void Draw()
     {
-        ImGui.TextUnformatted("Vote starter window");
+        ImGui.TextUnformatted("Vote starter");
         ImGui.Separator();
 
         var show = this.config.ShowStarterWindow;
@@ -39,6 +39,15 @@ public sealed class ConfigWindow : Window
             this.setStarterEnabled(show);
 
         ImGui.TextDisabled("Appears only while the Vote Abandon dialog is open.");
+
+        var chat = this.config.ShowInChat;
+        if (ImGui.Checkbox("Also show in chat", ref chat))
+        {
+            this.config.ShowInChat = chat;
+            this.save();
+        }
+
+        ImGui.TextDisabled("Prints \"[XIVoteck] ...: <name> @ <world>\" when a vote starts.");
         ImGui.Spacing();
 
         ImGui.TextUnformatted("Position (from the dialog's top-right corner)");
