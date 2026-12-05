@@ -16,7 +16,20 @@ server still tells every client who it was.
   target them, or right-click for the usual player menu (tell, examine…).
 - **Movable**: drag the window during a vote and it remembers where it sits relative to the dialog.
 
-## Install (dev plugin)
+## Install
+
+XIVoteck is in the [kuchris/DalamudPlugins](https://github.com/kuchris/DalamudPlugins) custom repository.
+
+1. In game, open `/xlsettings` → **Experimental** → **Custom Plugin Repositories** and add:
+   ```text
+   https://raw.githubusercontent.com/kuchris/DalamudPlugins/main/repo.json
+   ```
+2. Enable the repository and save.
+3. Open `/xlplugins`, search for **XIVoteck** and install it. It updates like any other plugin.
+
+You can also download the zip from [Releases](https://github.com/kuchris/XIVoteck/releases).
+
+## Build from source (dev plugin)
 
 1. Build:
    ```powershell
