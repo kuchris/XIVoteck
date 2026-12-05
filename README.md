@@ -7,6 +7,19 @@
 A Dalamud plugin for FFXIV that shows **who started a vote to abandon**. The game hides the starter, but the
 server still tells every client who it was.
 
+## Why
+
+A vote to abandon ends the duty for the whole party, with no penalty for anyone, and the player who
+starts it stays anonymous.
+
+If someone genuinely wants to quit, they can simply leave the duty. But some players use the vote to troll
+instead: they start a vote to abandon, and when it fails they don't leave. They stay in the party, and some
+start another vote a few minutes later. Because the starter is hidden, the rest of the party can't tell who
+is doing it.
+
+XIVoteck shows you who started the vote. Then you can tell whether it is the same person every time, and
+decide what to do: talk to them, add them to your blacklist, leave, or report them to a GM.
+
 ## Features
 
 - **Vote starter window**: appears next to the "Vote Abandon" dialog while it is open and closes with it.
