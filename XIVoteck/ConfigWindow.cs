@@ -5,27 +5,19 @@ using Dalamud.Interface.Windowing;
 
 namespace XIVoteck;
 
-/// <summary>Settings: enable the starter window, its dock offset, and probe report shortcuts.</summary>
+/// <summary>Settings: show the starter window / chat line, and the window's position.</summary>
 public sealed class ConfigWindow : Window
 {
     private readonly Configuration config;
     private readonly Action save;
     private readonly Action<bool> setStarterEnabled;
-    private readonly Action<bool> setDeveloperMode;
-    private readonly Action openReportFolder;
-    private readonly Action saveReportNow;
 
-    public ConfigWindow(
-        Configuration config, Action save, Action<bool> setStarterEnabled, Action<bool> setDeveloperMode,
-        Action openReportFolder, Action saveReportNow)
+    public ConfigWindow(Configuration config, Action save, Action<bool> setStarterEnabled)
         : base("XIVoteck Settings###XIVoteckConfig", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse)
     {
         this.config = config;
         this.save = save;
         this.setStarterEnabled = setStarterEnabled;
-        this.setDeveloperMode = setDeveloperMode;
-        this.openReportFolder = openReportFolder;
-        this.saveReportNow = saveReportNow;
         this.SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(320, 0) };
     }
 
@@ -47,7 +39,7 @@ public sealed class ConfigWindow : Window
             this.save();
         }
 
-        ImGui.TextDisabled("Prints \"[XIVoteck] ...: <name> @ <world>\" when a vote starts.");
+        ImGui.TextDisabled("Prints \"Vote by <name> @ <world>\" when a vote starts.");
         ImGui.Spacing();
 
         ImGui.TextUnformatted("Position (from the dialog's top-right corner)");
@@ -77,24 +69,5 @@ public sealed class ConfigWindow : Window
         }
 
         ImGui.TextDisabled("Tip: you can also drag the window during a vote.");
-
-        ImGui.Spacing();
-        ImGui.TextUnformatted("Developer");
-        ImGui.Separator();
-
-        var dev = this.config.DeveloperMode;
-        if (ImGui.Checkbox("Developer mode (probe reports)", ref dev))
-            this.setDeveloperMode(dev);
-
-        if (!dev)
-        {
-            ImGui.TextDisabled("Turn on to record vote reports, e.g. to decode vote kick.");
-            return;
-        }
-
-        ImGui.TextDisabled("Records recent packets and saves a report when a vote starts.");
-        if (ImGui.Button("Save report now")) this.saveReportNow();
-        ImGui.SameLine();
-        if (ImGui.Button("Open report folder")) this.openReportFolder();
     }
 }
